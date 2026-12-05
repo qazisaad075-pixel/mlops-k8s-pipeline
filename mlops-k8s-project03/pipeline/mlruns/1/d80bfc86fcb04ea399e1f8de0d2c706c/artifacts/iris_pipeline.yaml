@@ -1,0 +1,184 @@
+# PIPELINE DEFINITION
+# Name: iris-mlops-pipeline
+# Description: End-to-End Iris Classification Pipeline for Project 03
+components:
+  comp-evaluate-model:
+    executorLabel: exec-evaluate-model
+    inputDefinitions:
+      parameters:
+        data_dir:
+          defaultValue: artifacts
+          isOptional: true
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        Output:
+          parameterType: NUMBER_DOUBLE
+  comp-preprocess-data:
+    executorLabel: exec-preprocess-data
+    inputDefinitions:
+      parameters:
+        output_dir:
+          defaultValue: artifacts
+          isOptional: true
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        Output:
+          parameterType: STRING
+  comp-train-model:
+    executorLabel: exec-train-model
+    inputDefinitions:
+      parameters:
+        data_dir:
+          defaultValue: artifacts
+          isOptional: true
+          parameterType: STRING
+    outputDefinitions:
+      parameters:
+        Output:
+          parameterType: STRING
+deploymentSpec:
+  executors:
+    exec-evaluate-model:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - evaluate_model
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'scikit-learn'\
+          \ 'pandas' 'joblib'  &&  python3 -m pip install --quiet --no-warn-script-location\
+          \ 'kfp==2.18.2' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"\
+          3.9\"' && \"$0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef evaluate_model(data_dir: str = \"artifacts\") -> float:\n   \
+          \ test_df = pd.read_csv(os.path.join(data_dir, \"test.csv\"))\n    X_test\
+          \ = test_df.drop(\"target\", axis=1)\n    y_test = test_df[\"target\"]\n\
+          \    clf = joblib.load(os.path.join(data_dir, \"iris_model.joblib\"))\n\
+          \    preds = clf.predict(X_test)\n    acc = float(accuracy_score(y_test,\
+          \ preds))\n    metrics = {\"accuracy\": acc, \"report\": classification_report(y_test,\
+          \ preds, output_dict=True)}\n    metrics_path = os.path.join(data_dir, \"\
+          metrics.json\")\n    with open(metrics_path, \"w\") as f:\n        json.dump(metrics,\
+          \ f, indent=2)\n    print(f\"[Component C] Evaluation Accuracy: {acc:.4f}\
+          \ | Metrics saved to {metrics_path}\")\n    return acc\n\n"
+        image: python:3.11-slim
+    exec-preprocess-data:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - preprocess_data
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'scikit-learn'\
+          \ 'pandas'  &&  python3 -m pip install --quiet --no-warn-script-location\
+          \ 'kfp==2.18.2' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"\
+          3.9\"' && \"$0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef preprocess_data(output_dir: str = \"artifacts\") -> str:\n  \
+          \  iris = load_iris()\n    df = pd.DataFrame(iris.data, columns=iris.feature_names)\n\
+          \    df[\"target\"] = iris.target\n    train_df, test_df = train_test_split(df,\
+          \ test_size=0.2, random_state=42)\n    train_path = os.path.join(output_dir,\
+          \ \"train.csv\")\n    test_path = os.path.join(output_dir, \"test.csv\"\
+          )\n    train_df.to_csv(train_path, index=False)\n    test_df.to_csv(test_path,\
+          \ index=False)\n    print(f\"[Component A] Preprocessed data saved to {train_path}\
+          \ & {test_path}\")\n    return output_dir\n\n"
+        image: python:3.11-slim
+    exec-train-model:
+      container:
+        args:
+        - --executor_input
+        - '{{$}}'
+        - --function_to_execute
+        - train_model
+        command:
+        - sh
+        - -c
+        - "\nif ! [ -x \"$(command -v pip)\" ]; then\n    python3 -m ensurepip ||\
+          \ python3 -m ensurepip --user || apt-get install python3-pip\nfi\n\nPIP_DISABLE_PIP_VERSION_CHECK=1\
+          \ python3 -m pip install --quiet --no-warn-script-location 'scikit-learn'\
+          \ 'pandas' 'joblib'  &&  python3 -m pip install --quiet --no-warn-script-location\
+          \ 'kfp==2.18.2' '--no-deps' 'typing-extensions>=3.7.4,<5; python_version<\"\
+          3.9\"' && \"$0\" \"$@\"\n"
+        - sh
+        - -ec
+        - 'program_path=$(mktemp -d)
+
+
+          printf "%s" "$0" > "$program_path/ephemeral_component.py"
+
+          _KFP_RUNTIME=true python3 -m kfp.dsl.executor_main                         --component_module_path                         "$program_path/ephemeral_component.py"                         "$@"
+
+          '
+        - "\nimport kfp\nfrom kfp import dsl\nfrom kfp.dsl import *\nfrom typing import\
+          \ *\n\ndef train_model(data_dir: str = \"artifacts\") -> str:\n    train_df\
+          \ = pd.read_csv(os.path.join(data_dir, \"train.csv\"))\n    X_train = train_df.drop(\"\
+          target\", axis=1)\n    y_train = train_df[\"target\"]\n    clf = RandomForestClassifier(n_estimators=100,\
+          \ random_state=42)\n    clf.fit(X_train, y_train)\n    model_path = os.path.join(data_dir,\
+          \ \"iris_model.joblib\")\n    joblib.dump(clf, model_path)\n    print(f\"\
+          [Component B] Model trained and saved to {model_path}\")\n    return model_path\n\
+          \n"
+        image: python:3.11-slim
+pipelineInfo:
+  description: End-to-End Iris Classification Pipeline for Project 03
+  name: iris-mlops-pipeline
+root:
+  dag:
+    tasks:
+      evaluate-model:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-evaluate-model
+        dependentTasks:
+        - train-model
+        taskInfo:
+          name: evaluate-model
+      preprocess-data:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-preprocess-data
+        taskInfo:
+          name: preprocess-data
+      train-model:
+        cachingOptions:
+          enableCache: true
+        componentRef:
+          name: comp-train-model
+        dependentTasks:
+        - preprocess-data
+        taskInfo:
+          name: train-model
+schemaVersion: 2.1.0
+sdkVersion: kfp-2.18.2

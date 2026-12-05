@@ -1,0 +1,16 @@
+creation_timestamp: 1796156761762
+current_stage: Production
+deployment_job_state: null
+description: null
+last_updated_timestamp: 1796156763340
+model_id: m-9dc773f05bae49c1811587ab64318219
+name: iris-classifier
+run_id: 6689a571d6344ef1a49e69c269768dbf
+run_link: null
+source: models:/m-9dc773f05bae49c1811587ab64318219
+status: READY
+status_message: null
+storage_location: file:///workspace/mlruns/695359303054562559/models/m-9dc773f05bae49c1811587ab64318219/artifacts
+user_id: null
+version: 1
+workspace: default

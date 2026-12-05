@@ -1,0 +1,30 @@
+pipeline {
+    agent any
+    stages {
+        stage('1. Checkout & Verify Structure') {
+            steps {
+                sh 'ls -la /workspace /workspace/terraform /workspace/pipeline /workspace/app /workspace/k8s'
+            }
+        }
+        stage('2. Terraform Infrastructure Check') {
+            steps {
+                sh 'cat /workspace/terraform/main.tf'
+            }
+        }
+        stage('3. AIOps Model & Pipeline Artifacts') {
+            steps {
+                sh 'ls -lh /workspace/app/Dockerfile /workspace/app/main.py /workspace/pipeline/iris_pipeline.yaml'
+            }
+        }
+        stage('4. Kubernetes Manifests Verification') {
+            steps {
+                sh 'cat /workspace/k8s/deployment.yaml'
+            }
+        }
+    }
+    post {
+        success {
+            echo 'AIOps MLOps Project 03 CI/CD Pipeline completed successfully!'
+        }
+    }
+}

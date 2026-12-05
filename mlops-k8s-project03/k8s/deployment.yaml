@@ -1,0 +1,45 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: iris-ml-deployment
+  namespace: mlops-prod
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: iris-ml-api
+  template:
+    metadata:
+      labels:
+        app: iris-ml-api
+    spec:
+      containers:
+        - name: iris-api
+          image: iris-ml-api:v1
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 8000
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "128Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+          envFrom:
+            - configMapRef:
+                name: mlops-env-config
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: iris-ml-service
+  namespace: mlops-prod
+spec:
+  type: LoadBalancer
+  selector:
+    app: iris-ml-api
+  ports:
+    - port: 80
+      targetPort: 8000
+      nodePort: 30080

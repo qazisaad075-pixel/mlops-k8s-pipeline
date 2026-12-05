@@ -1,0 +1,14 @@
+artifact_uri: file:///workspace/mlruns/695359303054562559/6689a571d6344ef1a49e69c269768dbf/artifacts
+end_time: 1796156762366
+entry_point_name: ''
+experiment_id: '695359303054562559'
+lifecycle_stage: active
+run_id: 6689a571d6344ef1a49e69c269768dbf
+run_name: iris-rf-run
+source_name: ''
+source_type: 4
+source_version: ''
+start_time: 1796156751370
+status: 3
+tags: []
+user_id: root

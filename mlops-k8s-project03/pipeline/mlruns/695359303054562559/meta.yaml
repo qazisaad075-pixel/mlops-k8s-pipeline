@@ -1,0 +1,9 @@
+artifact_location: file:///workspace/mlruns/695359303054562559
+creation_time: 1796156746311
+effective_trace_archival_retention: null
+experiment_id: '695359303054562559'
+last_update_time: 1796156746311
+lifecycle_stage: active
+name: Iris-Project03-Experiment
+trace_location: null
+workspace: default
